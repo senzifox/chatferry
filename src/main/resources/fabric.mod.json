@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "chatferry",
+	"version": "${version}",
+	"name": "ChatFerry",
+	"description": "Minecraft ↔ Telegram chat bridge",
+	"authors": [
+		"senzifox"
+	],
+	"license": "GPL-3.0-only",
+	"environment": "server",
+	"entrypoints": {
+		"server": [
+			"dev.senzifox.chatferry.ChatFerry"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${minecraft}",
+		"java": ">=25",
+		"fabric-api": ">=${fabric_api}"
+	}
+}
