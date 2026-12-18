@@ -1,0 +1,10 @@
+{
+	"chatferry.telegram.chat": "%s: %s",
+	"chatferry.telegram.join": "→ %s заходит на сервер",
+	"chatferry.telegram.leave": "← %s выходит с сервера",
+	"chatferry.telegram.started": "✅ Сервер запущен",
+	"chatferry.telegram.stopping": "⛔ Сервер останавливается",
+	"chatferry.telegram.list": "Онлайн %s/%s: %s",
+	"chatferry.telegram.list.empty": "На сервере никого",
+	"chatferry.telegram.list.unavailable": "Сервер не ответил, попробуй позже"
+}
