@@ -1,6 +1,15 @@
 package dev.senzifox.chatferry;
 
+import dev.senzifox.chatferry.config.ChatFerryConfig;
+import dev.senzifox.chatferry.config.ConfigLoader;
+import dev.senzifox.chatferry.config.InvalidConfigException;
+import dev.senzifox.chatferry.event.MinecraftEvents;
+import dev.senzifox.chatferry.lifecycle.Bridge;
+import dev.senzifox.chatferry.telegram.api.TelegramClient;
+import dev.senzifox.chatferry.translation.Phrasebook;
 import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -10,5 +19,20 @@ public final class ChatFerry implements DedicatedServerModInitializer {
 
 	@Override
 	public void onInitializeServer() {
+		ChatFerryConfig config;
+		String token;
+		try {
+			config = ConfigLoader.load(FabricLoader.getInstance().getConfigDir().resolve(MOD_ID + ".json"));
+			token = ConfigLoader.readToken(config);
+		} catch (InvalidConfigException exception) {
+			LOGGER.error("Bridge disabled: {}", exception.getMessage());
+			return;
+		}
+
+		Phrasebook phrasebook = Phrasebook.load(config.language());
+		Bridge bridge = new Bridge(config, new TelegramClient(config.apiUrl(), config.accountType(), token), phrasebook);
+		ServerLifecycleEvents.SERVER_STARTED.register(bridge::start);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> bridge.stop());
+		MinecraftEvents.register(bridge, phrasebook, config.events());
 	}
 }
