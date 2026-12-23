@@ -32,7 +32,8 @@ public final class ChatFerry implements DedicatedServerModInitializer {
 		Phrasebook phrasebook = Phrasebook.load(config.language());
 		Bridge bridge = new Bridge(config, new TelegramClient(config.apiUrl(), config.accountType(), token), phrasebook);
 		ServerLifecycleEvents.SERVER_STARTED.register(bridge::start);
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> bridge.stop());
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> bridge.announceStopping());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> bridge.close());
 		MinecraftEvents.register(bridge, phrasebook, config.events());
 	}
 }

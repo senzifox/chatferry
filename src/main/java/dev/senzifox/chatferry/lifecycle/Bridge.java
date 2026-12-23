@@ -53,13 +53,16 @@ public final class Bridge {
 		receiverThread = Thread.ofVirtual().name("chatferry-receiver").start(() -> receive(server, filter));
 	}
 
-	public void stop() {
+	public void announceStopping() {
 		if (receiverThread != null) {
 			receiverThread.interrupt();
 		}
 		if (config.events().serverState()) {
 			sendToTelegram(phrasebook.html("chatferry.telegram.stopping"));
 		}
+	}
+
+	public void close() {
 		outbox.close(SHUTDOWN_TIMEOUT);
 	}
 
