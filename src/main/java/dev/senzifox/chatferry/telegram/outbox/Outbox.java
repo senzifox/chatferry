@@ -75,7 +75,7 @@ public final class Outbox {
 					continue;
 				}
 				if (!isClosing) {
-					closeSignal.await(BATCH_WINDOW.toMillis(), TimeUnit.MILLISECONDS);
+					sleepUntilClosing(BATCH_WINDOW);
 				}
 				List<String> batch = new ArrayList<>();
 				batch.add(first);
@@ -116,15 +116,23 @@ public final class Outbox {
 
 	private void waitForRateLimit() throws InterruptedException {
 		Duration wait;
-		while (!(wait = rateLimiter.tryAcquire()).isZero()) {
-			Thread.sleep(wait);
+		while (!isClosing && !(wait = rateLimiter.tryAcquire()).isZero()) {
+			sleepUntilClosing(wait);
 		}
 	}
 
-	private static void retryLater(IOException exception, Backoff backoff) throws InterruptedException {
+	private void sleepUntilClosing(Duration duration) throws InterruptedException {
+		if (isClosing) {
+			Thread.sleep(duration);
+		} else {
+			closeSignal.await(duration.toNanos(), TimeUnit.NANOSECONDS);
+		}
+	}
+
+	private void retryLater(IOException exception, Backoff backoff) throws InterruptedException {
 		Duration delay = backoff.next();
 		ChatFerry.LOGGER.warn("Sending to Telegram failed ({}), retrying in {} s", exception.getMessage(), delay.toSeconds());
-		Thread.sleep(delay);
+		sleepUntilClosing(delay);
 	}
 
 	private void reportDroppedLines() {
