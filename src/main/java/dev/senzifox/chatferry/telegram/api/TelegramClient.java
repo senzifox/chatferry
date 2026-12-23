@@ -17,6 +17,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class TelegramClient {
 	private static final Gson GSON = new GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create();
@@ -74,7 +77,7 @@ public final class TelegramClient {
 			.header("Content-Type", "application/json")
 			.POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
 			.build();
-		HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+		HttpResponse<String> response = send(request);
 
 		ApiResponse<T> parsed;
 		try {
@@ -90,5 +93,23 @@ public final class TelegramClient {
 			throw new TelegramApiException(errorCode, parsed.description(), parsed.retryAfterSeconds());
 		}
 		return parsed.result();
+	}
+
+	private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
+		try {
+			return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+		} catch (IOException exception) {
+			if (exception.getMessage() != null) {
+				throw exception;
+			}
+			throw new IOException(nameCauses(exception), exception);
+		}
+	}
+
+	private static String nameCauses(IOException exception) {
+		return Stream.<Throwable>iterate(exception, Objects::nonNull, Throwable::getCause)
+			.map(cause -> cause.getClass().getSimpleName())
+			.distinct()
+			.collect(Collectors.joining(", caused by "));
 	}
 }
