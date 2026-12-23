@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class Outbox {
@@ -21,6 +22,7 @@ public final class Outbox {
 	private final MessageSender sender;
 	private final RateLimiter rateLimiter;
 	private final LinkedBlockingDeque<String> lines = new LinkedBlockingDeque<>(CAPACITY);
+	private final AtomicInteger undeliveredLineCount = new AtomicInteger();
 	private final AtomicLong droppedLineCount = new AtomicLong();
 	private final CountDownLatch closeSignal = new CountDownLatch(1);
 	private volatile boolean isClosing;
@@ -36,8 +38,10 @@ public final class Outbox {
 	}
 
 	public void enqueue(String htmlLine) {
+		undeliveredLineCount.incrementAndGet();
 		while (!lines.offerLast(htmlLine)) {
 			if (lines.pollFirst() != null) {
+				undeliveredLineCount.decrementAndGet();
 				droppedLineCount.incrementAndGet();
 			}
 		}
@@ -52,11 +56,15 @@ public final class Outbox {
 		try {
 			if (!senderThread.join(timeout)) {
 				senderThread.interrupt();
-				ChatFerry.LOGGER.warn("Telegram did not accept the last messages in {} s, {} lines lost", timeout.toSeconds(), lines.size());
+				ChatFerry.LOGGER.warn("Last messages were not sent in {} s, {} lines lost", timeout.toSeconds(), undeliveredLineCount());
 			}
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
 		}
+	}
+
+	int undeliveredLineCount() {
+		return undeliveredLineCount.get();
 	}
 
 	private void runSendLoop() {
@@ -72,8 +80,9 @@ public final class Outbox {
 				List<String> batch = new ArrayList<>();
 				batch.add(first);
 				lines.drainTo(batch);
-				for (String message : LineBatcher.joinIntoMessages(batch, TELEGRAM_MESSAGE_LIMIT)) {
-					deliver(message);
+				for (OutgoingMessage message : LineBatcher.joinIntoMessages(batch, TELEGRAM_MESSAGE_LIMIT)) {
+					deliver(message.html());
+					undeliveredLineCount.addAndGet(-message.lineCount());
 				}
 				reportDroppedLines();
 			}
