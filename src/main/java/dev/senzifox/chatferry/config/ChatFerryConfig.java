@@ -20,7 +20,7 @@ public record ChatFerryConfig(
 		"CHATFERRY_TOKEN",
 		0,
 		0,
-		"ru_ru",
+		"en_us",
 		20,
 		new Events(true, true, true)
 	);
