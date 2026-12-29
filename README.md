@@ -15,6 +15,7 @@ English | [Русский](README.ru.md)
 - **Batching** - lines sent within 1.5 seconds go out as one message, so a busy chat fits into Telegram limits
 - **Outages** - while Telegram is unreachable up to 500 lines wait in a queue, the server never freezes because of it
 - **Your own Bot API server** - set its address if `api.telegram.org` is blocked or unstable
+- **Changes on the fly** - `/chatferry` turns the bridge on and off and changes any setting without a restart
 - **Languages** - English and Russian built in
 
 In Telegram
@@ -40,19 +41,39 @@ Text only for now: deaths, advancements, replies, photos and stickers are not re
 7. Put the token into the `CHATFERRY_TOKEN` environment variable of the server
 8. Put the mod and [Fabric API](https://modrinth.com/mod/fabric-api) into `mods`
 9. Start the server, the mod creates `config/chatferry.json` and stays off
-10. Set `chatId` in the config, and `topicId` for a topic
-11. Restart the server, the log shows `Connected to Telegram as @your_bot`
+10. Run `/chatferry set chatId <id>` in the server console, and `/chatferry set topicId <id>` for a topic
+11. Run `/chatferry`, it shows `connected as @your_bot`
 
+<details>
+<summary>Command</summary>
+
+For the console and operators with permission level 4, the default level for `/op`
+
+| command | what it does |
+|-|-|
+| `/chatferry` | shows whether the bridge is connected and all settings |
+| `/chatferry set <field> <value>` | changes a setting and saves it to `config/chatferry.json` |
+| `/chatferry reload` | reads `config/chatferry.json` again after you edit it by hand |
+
+- Fields are the keys from "Config" below, for example `/chatferry set events.chat false`
+- `/chatferry set enabled false` turns the bridge off, `true` turns it on
+- A wrong value is not applied: the command names the reason and the bridge keeps working as before
+- Before a switch to another account the mod checks that the account answers
+
+</details>
 <details>
 <summary>Config</summary>
 
-`config/chatferry.json` on the server, read once at startup. A missing key takes its default value
+`config/chatferry.json` on the server, read at startup and by `/chatferry reload`. A missing key takes its default value, an unknown key is an error
 
 | key | default | what it does |
 |-|-|-|
-| `apiUrl` | `https://api.telegram.org` | Bot API server address |
+| `enabled` | `true` | whether the bridge is on |
 | `accountType` | `bot` | `bot` or `user`, see "Regular account" below |
-| `tokenEnvironmentVariable` | `CHATFERRY_TOKEN` | name of the environment variable with the token |
+| `bot.apiUrl` | `https://api.telegram.org` | Bot API server address for the bot |
+| `bot.tokenEnvironmentVariable` | `CHATFERRY_TOKEN` | name of the environment variable with the bot token |
+| `user.apiUrl` | empty | TDLight Bot API server address for the regular account |
+| `user.tokenEnvironmentVariable` | `CHATFERRY_USER_TOKEN` | name of the environment variable with the regular account token |
 | `chatId` | `0` | group id, required |
 | `topicId` | `0` | forum topic id, `0` means the whole group |
 | `language` | `en_us` | language of the messages in Telegram, `en_us` or `ru_ru` |
@@ -61,7 +82,9 @@ Text only for now: deaths, advancements, replies, photos and stickers are not re
 | `events.joinLeave` | `true` | joins and leaves |
 | `events.serverState` | `true` | server start and stop |
 
-The token is never stored in the config
+A dot means nesting: `events.chat` is the `chat` key inside `events`
+
+Tokens are never stored in the config. A new or changed environment variable is seen only after a server restart
 
 </details>
 <details>
@@ -71,8 +94,7 @@ Any server compatible with the Bot API works, like [telegram-bot-api](https://gi
 
 1. Get `chatId` as described in "Setup"
 2. Open `https://api.telegram.org/bot<token>/logOut` once, otherwise the bot may miss messages
-3. Set the server address in `apiUrl`
-4. Restart the Minecraft server
+3. Run `/chatferry set bot.apiUrl <address>`
 
 After `logOut` the bot can return to `api.telegram.org` only in 10 minutes
 
@@ -88,6 +110,12 @@ After `logOut` the bot can return to `api.telegram.org` only in 10 minutes
 - The token gives full access to the account, don't expose the TDLight port to the internet
 - Keep the group in the main chat list, not in the archive
 
+To switch between the bot and the regular account on the fly
+1. Put the regular account token into the `CHATFERRY_USER_TOKEN` environment variable
+2. Restart the server
+3. Run `/chatferry set user.apiUrl <address>`
+4. Run `/chatferry set accountType user`, and `bot` to go back
+
 </details>
 <details>
 <summary>Good to know</summary>
@@ -95,8 +123,9 @@ After `logOut` the bot can return to `api.telegram.org` only in 10 minutes
 - The bot has to be separate: two programs can't receive messages with the same token
 - Messages written in Telegram while the server is off don't reach Minecraft
 - Messages from other bots are ignored
+- When you change the account, the group, the topic, the language or the rate limit, the bridge reconnects: queued lines get 3 seconds to go out the old way, the rest are lost and the log says how many
 - When the queue is full the oldest lines are dropped, the log says how many
-- If the bridge is silent, look for `ChatFerry` in the server log, it names the reason
+- If the bridge is silent, run `/chatferry` or look for `ChatFerry` in the server log, they name the reason
 
 </details>
 
