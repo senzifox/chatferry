@@ -23,5 +23,16 @@
 	"chatferry.config.token_malformed": "в переменной окружения %s есть символы, которых в токене быть не может",
 	"chatferry.config.chat_missing": "не указан chatId",
 	"chatferry.config.unknown_language": "для языка %s нет сообщений",
-	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute должен быть не меньше 1"
+	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute должен быть не меньше 1",
+	"chatferry.state.connecting": "Мост подключается к Telegram",
+	"chatferry.state.connected": "Мост включён, подключён как %s",
+	"chatferry.state.token_rejected": "Мост не принимает сообщения: Telegram отклонил токен",
+	"chatferry.state.sending_failed": "Последнее сообщение не отправлено: %s",
+	"chatferry.state.turned_off": "Мост выключен",
+	"chatferry.state.invalid_config": "Мост выключен из-за ошибки в конфиге",
+	"chatferry.command.checking_account": "Проверяю новый аккаунт, пока работает прежний мост",
+	"chatferry.command.account_unavailable": "новый аккаунт не ответил: %s",
+	"chatferry.command.busy": "предыдущее изменение ещё проверяется, попробуй позже",
+	"chatferry.command.reloaded": "Конфиг перечитан",
+	"chatferry.command.set": "%s теперь %s"
 }

@@ -23,5 +23,16 @@
 	"chatferry.config.token_malformed": "environment variable %s has characters that a token cannot have",
 	"chatferry.config.chat_missing": "chatId is not set",
 	"chatferry.config.unknown_language": "there are no messages for language %s",
-	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute must be at least 1"
+	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute must be at least 1",
+	"chatferry.state.connecting": "Bridge is connecting to Telegram",
+	"chatferry.state.connected": "Bridge is on, connected as %s",
+	"chatferry.state.token_rejected": "Bridge is not receiving: Telegram rejected the token",
+	"chatferry.state.sending_failed": "The last message was not sent: %s",
+	"chatferry.state.turned_off": "Bridge is off",
+	"chatferry.state.invalid_config": "Bridge is off because of a config error",
+	"chatferry.command.checking_account": "Checking the new account, the current bridge keeps working",
+	"chatferry.command.account_unavailable": "the new account did not answer: %s",
+	"chatferry.command.busy": "another change is still being checked, try again later",
+	"chatferry.command.reloaded": "Config reloaded",
+	"chatferry.command.set": "%s is now %s"
 }

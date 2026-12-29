@@ -3,7 +3,6 @@ package dev.senzifox.chatferry.lifecycle;
 import dev.senzifox.chatferry.ChatFerry;
 import dev.senzifox.chatferry.command.CommandParser;
 import dev.senzifox.chatferry.command.TelegramCommands;
-import dev.senzifox.chatferry.config.ChatFerryConfig;
 import dev.senzifox.chatferry.format.MinecraftText;
 import dev.senzifox.chatferry.telegram.api.AccountType;
 import dev.senzifox.chatferry.telegram.api.Message;
@@ -14,6 +13,7 @@ import dev.senzifox.chatferry.telegram.outbox.Outbox;
 import dev.senzifox.chatferry.telegram.outbox.RateLimiter;
 import dev.senzifox.chatferry.telegram.polling.IncomingMessageFilter;
 import dev.senzifox.chatferry.telegram.polling.UpdatePoller;
+import dev.senzifox.chatferry.translation.Phrase;
 import dev.senzifox.chatferry.translation.Phrasebook;
 import java.io.IOException;
 import java.time.Duration;
@@ -22,85 +22,119 @@ import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 
-public final class Bridge {
-	private static final Duration SHUTDOWN_TIMEOUT = Duration.ofSeconds(3);
+final class Bridge {
 	private static final int RATE_LIMIT_BURST = 3;
 
-	private final ChatFerryConfig config;
+	private final MinecraftServer server;
+	private final BridgeSettings settings;
 	private final TelegramClient client;
 	private final Phrasebook phrasebook;
+	private final IncomingMessageFilter filter;
 	private final UpdatePoller poller;
 	private final Outbox outbox;
-	private Thread receiverThread;
+	private volatile Phrase connection = new Phrase("chatferry.state.connecting");
+	private volatile String sendingFailure;
+	private volatile long accountId;
+	private volatile Thread receiverThread;
 
-	public Bridge(ChatFerryConfig config, TelegramClient client, Phrasebook phrasebook) {
-		this.config = config;
+	Bridge(MinecraftServer server, BridgeSettings settings, TelegramClient client, long previousAccountId) {
+		this.server = server;
+		this.settings = settings;
 		this.client = client;
-		this.phrasebook = phrasebook;
+		this.phrasebook = Phrasebook.load(settings.language());
+		this.filter = new IncomingMessageFilter(settings.chatId(), settings.topicId(), Instant.now().getEpochSecond(), previousAccountId);
 		this.poller = new UpdatePoller(client);
 		this.outbox = new Outbox(
 			this::sendMessage,
-			new RateLimiter(config.rateLimitPerMinute(), RATE_LIMIT_BURST, System::nanoTime)
+			new RateLimiter(settings.rateLimitPerMinute(), RATE_LIMIT_BURST, System::nanoTime)
 		);
 	}
 
-	public void start(MinecraftServer server) {
-		outbox.start();
-		if (config.events().serverState()) {
-			sendToTelegram(phrasebook.html("chatferry.telegram.started"));
-		}
-		IncomingMessageFilter filter = new IncomingMessageFilter(config.chatId(), config.topicId(), Instant.now().getEpochSecond());
-		receiverThread = Thread.ofVirtual().name("chatferry-receiver").start(() -> receive(server, filter));
+	BridgeSettings settings() {
+		return settings;
 	}
 
-	public void announceStopping() {
+	Phrasebook phrasebook() {
+		return phrasebook;
+	}
+
+	long accountId() {
+		return accountId;
+	}
+
+	Phrase connection() {
+		return connection;
+	}
+
+	Optional<Phrase> sendingFailure() {
+		return Optional.ofNullable(sendingFailure).map(reason -> new Phrase("chatferry.state.sending_failed", reason));
+	}
+
+	void start() {
+		outbox.start();
+		receiverThread = Thread.ofVirtual().name("chatferry-receiver").start(this::receive);
+	}
+
+	void stopReceiving() {
 		if (receiverThread != null) {
 			receiverThread.interrupt();
 		}
-		if (config.events().serverState()) {
-			sendToTelegram(phrasebook.html("chatferry.telegram.stopping"));
-		}
 	}
 
-	public void close() {
-		outbox.close(SHUTDOWN_TIMEOUT);
+	void close(Duration timeout) {
+		stopReceiving();
+		outbox.close(timeout);
 	}
 
-	public void sendToTelegram(String htmlLine) {
+	void sendToTelegram(String htmlLine) {
 		outbox.enqueue(htmlLine);
 	}
 
 	private void sendMessage(String html) throws IOException, InterruptedException {
 		try {
-			client.sendMessage(config.chatId(), config.topicId(), html);
-		} catch (TelegramApiException exception) {
-			if (config.accountType() != AccountType.USER || !exception.isChatNotFound()) {
-				throw exception;
-			}
-			client.loadChats();
-			client.sendMessage(config.chatId(), config.topicId(), html);
+			sendOrLoadChats(html);
+			sendingFailure = null;
+		} catch (IOException exception) {
+			sendingFailure = exception.getMessage();
+			throw exception;
 		}
 	}
 
-	private void receive(MinecraftServer server, IncomingMessageFilter filter) {
+	private void sendOrLoadChats(String html) throws IOException, InterruptedException {
+		try {
+			client.sendMessage(settings.chatId(), settings.topicId(), html);
+		} catch (TelegramApiException exception) {
+			if (settings.accountType() != AccountType.USER || !exception.isChatNotFound()) {
+				throw exception;
+			}
+			client.loadChats();
+			client.sendMessage(settings.chatId(), settings.topicId(), html);
+		}
+	}
+
+	private void receive() {
 		try {
 			Optional<User> fetchedAccount = poller.fetchAccount();
 			if (fetchedAccount.isEmpty()) {
+				connection = new Phrase("chatferry.state.token_rejected");
 				return;
 			}
 			User account = fetchedAccount.get();
+			accountId = account.id();
+			connection = new Phrase("chatferry.state.connected", account.handle());
 			ChatFerry.LOGGER.info("Connected to Telegram as {}", account.handle());
 			if (!account.canReadGroupChat()) {
 				ChatFerry.LOGGER.warn("{} sees only commands in groups: disable privacy mode in BotFather or make the bot an admin", account.handle());
 			}
 			TelegramCommands commands = new TelegramCommands(server, phrasebook, this::sendToTelegram, account.username());
-			poller.run(message -> relayToMinecraft(server, filter, commands, message));
+			poller.run(message -> relayToMinecraft(commands, message));
+			connection = new Phrase("chatferry.state.token_rejected");
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
 		}
 	}
 
-	private void relayToMinecraft(MinecraftServer server, IncomingMessageFilter filter, TelegramCommands commands, Message message) {
+	private void relayToMinecraft(TelegramCommands commands, Message message) {
 		if (!filter.accepts(message) || !message.hasText()) {
 			return;
 		}
