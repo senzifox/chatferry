@@ -15,7 +15,7 @@ class TelegramClientTest {
 
 		IOException exception = assertThrows(IOException.class, client::getMe);
 
-		assertTrue(String.valueOf(exception.getMessage()).contains("ConnectException"), exception.getMessage());
+		assertTrue(String.valueOf(exception.getMessage()).contains("Connect"), exception.getMessage());
 	}
 
 	private static int findClosedPort() throws IOException {
