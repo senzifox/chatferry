@@ -6,5 +6,22 @@
 	"chatferry.telegram.stopping": "⛔ Сервер останавливается",
 	"chatferry.telegram.list": "Онлайн %s/%s: %s",
 	"chatferry.telegram.list.empty": "На сервере никого",
-	"chatferry.telegram.list.unavailable": "Сервер не ответил, попробуй позже"
+	"chatferry.telegram.list.unavailable": "Сервер не ответил, попробуй позже",
+	"chatferry.config.unreadable": "не удалось прочитать %s: %s",
+	"chatferry.config.unwritable": "не удалось записать %s: %s",
+	"chatferry.config.unknown_field": "поля %s нет",
+	"chatferry.config.not_object": "%s должен быть объектом в фигурных скобках",
+	"chatferry.config.not_boolean": "%s принимает только true или false",
+	"chatferry.config.not_whole_number": "%s должен быть целым числом",
+	"chatferry.config.not_text": "%s должен быть текстом в кавычках",
+	"chatferry.config.unknown_account_type": "accountType принимает только bot или user",
+	"chatferry.config.api_url_missing": "не указан %s",
+	"chatferry.config.api_url_malformed": "%s должен быть адресом вида https://host или http://host:8081",
+	"chatferry.config.cloud_rejects_users": "для user.apiUrl нужен сервер TDLight Bot API, %s принимает только ботов",
+	"chatferry.config.token_variable_malformed": "%s должен быть именем переменной: заглавные латинские буквы, цифры и _, а не сам токен",
+	"chatferry.config.token_missing": "не задана переменная окружения %s с токеном, добавь её и перезапусти сервер",
+	"chatferry.config.token_malformed": "в переменной окружения %s есть символы, которых в токене быть не может",
+	"chatferry.config.chat_missing": "не указан chatId",
+	"chatferry.config.unknown_language": "для языка %s нет сообщений",
+	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute должен быть не меньше 1"
 }

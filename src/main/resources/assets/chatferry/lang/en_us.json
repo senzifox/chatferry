@@ -6,5 +6,22 @@
 	"chatferry.telegram.stopping": "⛔ Server is stopping",
 	"chatferry.telegram.list": "Online %s/%s: %s",
 	"chatferry.telegram.list.empty": "Nobody is online",
-	"chatferry.telegram.list.unavailable": "The server did not answer, try again later"
+	"chatferry.telegram.list.unavailable": "The server did not answer, try again later",
+	"chatferry.config.unreadable": "cannot read %s: %s",
+	"chatferry.config.unwritable": "cannot write %s: %s",
+	"chatferry.config.unknown_field": "there is no field %s",
+	"chatferry.config.not_object": "%s must be an object in braces",
+	"chatferry.config.not_boolean": "%s must be true or false",
+	"chatferry.config.not_whole_number": "%s must be a whole number",
+	"chatferry.config.not_text": "%s must be text in quotes",
+	"chatferry.config.unknown_account_type": "accountType must be bot or user",
+	"chatferry.config.api_url_missing": "%s is not set",
+	"chatferry.config.api_url_malformed": "%s must be an address like https://host or http://host:8081",
+	"chatferry.config.cloud_rejects_users": "user.apiUrl needs a TDLight Bot API server, %s accepts only bots",
+	"chatferry.config.token_variable_malformed": "%s must be a variable name: capital Latin letters, digits and _, not the token itself",
+	"chatferry.config.token_missing": "environment variable %s with the token is not set, add it and restart the server",
+	"chatferry.config.token_malformed": "environment variable %s has characters that a token cannot have",
+	"chatferry.config.chat_missing": "chatId is not set",
+	"chatferry.config.unknown_language": "there are no messages for language %s",
+	"chatferry.config.rate_limit_too_low": "rateLimitPerMinute must be at least 1"
 }

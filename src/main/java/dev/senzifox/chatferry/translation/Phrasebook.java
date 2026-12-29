@@ -13,6 +13,7 @@ import java.util.Map;
 
 public final class Phrasebook {
 	private static final String FALLBACK_LANGUAGE = "en_us";
+	public static final Phrasebook ENGLISH = load(FALLBACK_LANGUAGE);
 
 	private final Map<String, String> phrases;
 
@@ -23,13 +24,17 @@ public final class Phrasebook {
 	public static Phrasebook load(String language) {
 		Map<String, String> phrases = new HashMap<>(readLanguage(FALLBACK_LANGUAGE));
 		if (!language.equals(FALLBACK_LANGUAGE)) {
-			Map<String, String> requested = readLanguage(language);
-			if (requested.isEmpty()) {
-				ChatFerry.LOGGER.warn("No phrases for language {}, using {}", language, FALLBACK_LANGUAGE);
-			}
-			phrases.putAll(requested);
+			phrases.putAll(readLanguage(language));
 		}
 		return new Phrasebook(phrases);
+	}
+
+	public static boolean isAvailable(String language) {
+		return !readLanguage(language).isEmpty();
+	}
+
+	public String text(Phrase phrase) {
+		return String.format(phrases.getOrDefault(phrase.key(), phrase.key()), (Object[]) phrase.arguments());
 	}
 
 	public String html(String key, String... htmlArguments) {

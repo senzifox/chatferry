@@ -1,23 +1,24 @@
 package dev.senzifox.chatferry.config;
 
+import com.google.gson.annotations.SerializedName;
 import dev.senzifox.chatferry.telegram.api.AccountType;
 
 public record ChatFerryConfig(
-	String apiUrl,
+	@SerializedName("enabled") boolean isEnabled,
 	AccountType accountType,
-	String tokenEnvironmentVariable,
+	AccountConfig bot,
+	AccountConfig user,
 	long chatId,
 	long topicId,
 	String language,
-	int rateLimitPerMinute,
+	long rateLimitPerMinute,
 	Events events
 ) {
-	static final String CLOUD_API_URL = "https://api.telegram.org";
-
 	public static final ChatFerryConfig DEFAULT = new ChatFerryConfig(
-		CLOUD_API_URL,
+		true,
 		AccountType.BOT,
-		"CHATFERRY_TOKEN",
+		new AccountConfig("https://api.telegram.org", "CHATFERRY_TOKEN"),
+		new AccountConfig("", "CHATFERRY_USER_TOKEN"),
 		0,
 		0,
 		"en_us",
@@ -25,8 +26,11 @@ public record ChatFerryConfig(
 		new Events(true, true, true)
 	);
 
-	public boolean hasTopic() {
-		return topicId != 0;
+	public AccountConfig activeAccount() {
+		return switch (accountType) {
+			case BOT -> bot;
+			case USER -> user;
+		};
 	}
 
 	public record Events(boolean chat, boolean joinLeave, boolean serverState) {

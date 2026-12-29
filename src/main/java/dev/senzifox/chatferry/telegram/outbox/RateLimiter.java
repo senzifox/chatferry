@@ -11,7 +11,7 @@ public final class RateLimiter {
 	private final LongSupplier nanoClock;
 	private long nextFreeSlotNanos;
 
-	public RateLimiter(int messagesPerMinute, int burst, LongSupplier nanoClock) {
+	public RateLimiter(long messagesPerMinute, int burst, LongSupplier nanoClock) {
 		this.nanosPerMessage = NANOS_PER_MINUTE / messagesPerMinute;
 		this.burstAllowanceNanos = (burst - 1) * nanosPerMessage;
 		this.nanoClock = nanoClock;
