@@ -34,5 +34,8 @@
 	"chatferry.command.account_unavailable": "the new account did not answer: %s",
 	"chatferry.command.busy": "another change is still being checked, try again later",
 	"chatferry.command.reloaded": "Config reloaded",
-	"chatferry.command.set": "%s is now %s"
+	"chatferry.command.set": "%s is now %s",
+	"chatferry.command.refused": "Not applied: %s",
+	"chatferry.state.token_set": "token is set",
+	"chatferry.state.token_not_set": "no token"
 }

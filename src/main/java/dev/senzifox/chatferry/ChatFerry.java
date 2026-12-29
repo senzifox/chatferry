@@ -1,5 +1,6 @@
 package dev.senzifox.chatferry;
 
+import dev.senzifox.chatferry.command.ConfigCommand;
 import dev.senzifox.chatferry.config.ConfigFile;
 import dev.senzifox.chatferry.config.ConfigValidator;
 import dev.senzifox.chatferry.config.TokenEnvironment;
@@ -27,5 +28,6 @@ public final class ChatFerry implements DedicatedServerModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> control.announceStopping());
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> control.close());
 		MinecraftEvents.register(control);
+		new ConfigCommand(control, tokens).register();
 	}
 }
