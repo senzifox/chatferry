@@ -33,6 +33,7 @@
 	"chatferry.command.checking_account": "Checking the new account, the current bridge keeps working",
 	"chatferry.command.account_unavailable": "the new account did not answer: %s",
 	"chatferry.command.busy": "another change is still being checked, try again later",
+	"chatferry.command.console_only": "%s can be changed only from the server console",
 	"chatferry.command.reloaded": "Config reloaded",
 	"chatferry.command.set": "%s is now %s",
 	"chatferry.command.refused": "Not applied: %s",

@@ -9,6 +9,7 @@
 	],
 	"license": "GPL-3.0-only",
 	"environment": "server",
+	"accessWidener": "chatferry.accesswidener",
 	"entrypoints": {
 		"server": [
 			"dev.senzifox.chatferry.ChatFerry"

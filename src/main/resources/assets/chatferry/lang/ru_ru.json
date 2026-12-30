@@ -33,6 +33,7 @@
 	"chatferry.command.checking_account": "Проверяю новый аккаунт, пока работает прежний мост",
 	"chatferry.command.account_unavailable": "новый аккаунт не ответил: %s",
 	"chatferry.command.busy": "предыдущее изменение ещё проверяется, попробуй позже",
+	"chatferry.command.console_only": "%s можно изменить только из консоли сервера",
 	"chatferry.command.reloaded": "Конфиг перечитан",
 	"chatferry.command.set": "%s теперь %s",
 	"chatferry.command.refused": "Не применено: %s",

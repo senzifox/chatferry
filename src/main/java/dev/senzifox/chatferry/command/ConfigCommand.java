@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 
 public final class ConfigCommand {
 	private static final String VALUE_ARGUMENT = "value";
+	private static final String API_URL_SUFFIX = ".apiUrl";
 	private static final String TOKEN_VARIABLE_SUFFIX = ".tokenEnvironmentVariable";
 
 	private final BridgeControl control;
@@ -57,9 +58,17 @@ public final class ConfigCommand {
 	}
 
 	private int setField(CommandContext<CommandSourceStack> context, String field) {
-		String valueText = StringArgument.getString(context, VALUE_ARGUMENT).strip();
-		control.set(field, valueText, new CommandReply(context.getSource()));
+		CommandReply reply = new CommandReply(context.getSource());
+		if (decidesWhereTokenGoes(field) && !ServerConsole.hasSent(context.getSource())) {
+			reply.refuse(new Phrase("chatferry.command.console_only", field));
+			return 0;
+		}
+		control.set(field, StringArgument.getString(context, VALUE_ARGUMENT).strip(), reply);
 		return 1;
+	}
+
+	private static boolean decidesWhereTokenGoes(String field) {
+		return field.endsWith(API_URL_SUFFIX) || field.endsWith(TOKEN_VARIABLE_SUFFIX);
 	}
 
 	private int reload(CommandSourceStack source) {

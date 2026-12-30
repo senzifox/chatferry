@@ -9,6 +9,10 @@ base {
 	archivesName = "${providers.gradleProperty("archives_base_name").get()}-fabric-${providers.gradleProperty("minecraft_version").get()}"
 }
 
+loom {
+	accessWidenerPath = file("src/main/resources/chatferry.accesswidener")
+}
+
 dependencies {
 	minecraft("com.mojang:minecraft:${providers.gradleProperty("minecraft_version").get()}")
 	implementation("net.fabricmc:fabric-loader:${providers.gradleProperty("loader_version").get()}")
