@@ -23,17 +23,17 @@ final class CommandReply implements ChangeReply {
 	@Override
 	public void inform(Phrase phrase) {
 		source.sendSystemMessage(Component.literal(phrasebookOf(source).text(phrase)));
-		logPlayerCommand(Phrasebook.ENGLISH.text(phrase));
+		logUnlessConsoleSees(Phrasebook.ENGLISH.text(phrase));
 	}
 
 	@Override
 	public void refuse(Phrase reason) {
 		source.sendFailure(Component.literal(refusal(reason, phrasebookOf(source))));
-		logPlayerCommand(refusal(reason, Phrasebook.ENGLISH));
+		logUnlessConsoleSees(refusal(reason, Phrasebook.ENGLISH));
 	}
 
-	private void logPlayerCommand(String englishText) {
-		if (source.getPlayer() != null) {
+	private void logUnlessConsoleSees(String englishText) {
+		if (source.getPlayer() != null || !ServerConsole.hasSent(source)) {
 			ChatFerry.LOGGER.info("{}: {}", source.getTextName(), englishText);
 		}
 	}
