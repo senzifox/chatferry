@@ -37,5 +37,7 @@
 	"chatferry.command.set": "%s is now %s",
 	"chatferry.command.refused": "Not applied: %s",
 	"chatferry.state.token_set": "token is set",
-	"chatferry.state.token_not_set": "no token"
+	"chatferry.state.token_not_set": "no token",
+	"chatferry.config.heads_owner_missing": "player heads need playerHeads.ownerId, the Telegram user id that will own the emoji set",
+	"chatferry.state.heads_failed": "Player heads are not created: %s"
 }

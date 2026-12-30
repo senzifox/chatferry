@@ -72,6 +72,8 @@ class ConfigFileTest {
 		for (String field : List.of("events.chat", "events.joinLeave", "events.serverState")) {
 			configFile.write(configFile.readWith(field, "false"));
 		}
+		configFile.write(configFile.readWith("playerHeads.ownerId", "42"));
+		configFile.write(configFile.readWith("playerHeads.enabled", "true"));
 
 		assertEquals(new ChatFerryConfig(
 			false,
@@ -82,7 +84,8 @@ class ConfigFileTest {
 			7,
 			"ru_ru",
 			5,
-			new ChatFerryConfig.Events(false, false, false)
+			new ChatFerryConfig.Events(false, false, false),
+			new PlayerHeadsConfig(true, 42)
 		), configFile.read());
 	}
 
@@ -125,6 +128,7 @@ class ConfigFileTest {
 		assertRefused("{\"chatId\": 1, \"accountType\": \"admin\"}", "chatferry.config.unknown_account_type");
 		assertRefused("{\"chatId\": 1, \"language\": \"xx_xx\"}", "chatferry.config.unknown_language");
 		assertRefused("{\"chatId\": 1, \"rateLimitPerMinute\": 0}", "chatferry.config.rate_limit_too_low");
+		assertRefused("{\"chatId\": 1, \"playerHeads\": {\"enabled\": true}}", "chatferry.config.heads_owner_missing");
 		assertRefused("{\"chatId\": 1", "chatferry.config.unreadable");
 		assertRefused("[]", "chatferry.config.not_object");
 	}

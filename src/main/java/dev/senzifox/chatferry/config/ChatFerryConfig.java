@@ -12,7 +12,8 @@ public record ChatFerryConfig(
 	long topicId,
 	String language,
 	long rateLimitPerMinute,
-	Events events
+	Events events,
+	PlayerHeadsConfig playerHeads
 ) {
 	public static final ChatFerryConfig DEFAULT = new ChatFerryConfig(
 		true,
@@ -23,7 +24,8 @@ public record ChatFerryConfig(
 		0,
 		"en_us",
 		20,
-		new Events(true, true, true)
+		new Events(true, true, true),
+		new PlayerHeadsConfig(false, 0)
 	);
 
 	public AccountConfig activeAccount() {

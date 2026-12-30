@@ -37,5 +37,7 @@
 	"chatferry.command.set": "%s теперь %s",
 	"chatferry.command.refused": "Не применено: %s",
 	"chatferry.state.token_set": "токен задан",
-	"chatferry.state.token_not_set": "токена нет"
+	"chatferry.state.token_not_set": "токена нет",
+	"chatferry.config.heads_owner_missing": "для голов игроков укажи playerHeads.ownerId, id пользователя Telegram, которому будет принадлежать набор эмодзи",
+	"chatferry.state.heads_failed": "Головы игроков не создаются: %s"
 }

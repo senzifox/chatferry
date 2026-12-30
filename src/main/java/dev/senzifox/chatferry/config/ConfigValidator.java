@@ -32,6 +32,9 @@ public final class ConfigValidator {
 		if (config.rateLimitPerMinute() < 1) {
 			throw new InvalidConfigException("chatferry.config.rate_limit_too_low");
 		}
+		if (config.playerHeads().isEnabled() && config.playerHeads().ownerId() < 1) {
+			throw new InvalidConfigException("chatferry.config.heads_owner_missing");
+		}
 		if (config.isEnabled()) {
 			validateReadiness(config);
 		}

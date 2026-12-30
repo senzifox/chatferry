@@ -1,0 +1,130 @@
+package dev.senzifox.chatferry.head;
+
+import dev.senzifox.chatferry.ChatFerry;
+import dev.senzifox.chatferry.telegram.Backoff;
+import dev.senzifox.chatferry.telegram.api.Sticker;
+import dev.senzifox.chatferry.telegram.api.StickerSet;
+import dev.senzifox.chatferry.telegram.api.TelegramApiException;
+import dev.senzifox.chatferry.telegram.api.TelegramClient;
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class PlayerHeads {
+	private static final int SET_CAPACITY = 200;
+	private static final int MAX_ATTEMPTS = 5;
+
+	private final TelegramClient client;
+	private final long ownerId;
+	private final HeadEmojiStore store;
+	private final SkinDownloader skins = new SkinDownloader();
+	private final BlockingQueue<String> queue = new LinkedBlockingQueue<>();
+	private final Set<String> requestedTextureIds = ConcurrentHashMap.newKeySet();
+	private volatile String failure;
+	private int setNumber = 1;
+
+	public PlayerHeads(TelegramClient client, long ownerId, HeadEmojiStore store) {
+		this.client = client;
+		this.ownerId = ownerId;
+		this.store = store;
+	}
+
+	public Optional<String> findEmojiId(ServerPlayer player) {
+		return findEmojiId(SkinTexture.idOf(player.getGameProfile()));
+	}
+
+	public void recreate(Set<String> emojiIds) {
+		store.forget(emojiIds);
+		requestedTextureIds.clear();
+	}
+
+	public Optional<String> failure() {
+		return Optional.ofNullable(failure);
+	}
+
+	public void run(String botUsername) throws InterruptedException {
+		while (true) {
+			String textureId = queue.take();
+			try {
+				store.save(textureId, createEmoji(textureId, botUsername));
+				failure = null;
+			} catch (IOException exception) {
+				failure = exception.getMessage();
+				ChatFerry.LOGGER.warn("Cannot create a player head: {}", exception.getMessage());
+				if (!isRejected(exception)) {
+					requestedTextureIds.remove(textureId);
+				}
+			}
+		}
+	}
+
+	Optional<String> findEmojiId(String textureId) {
+		Optional<String> emojiId = store.find(textureId);
+		if (emojiId.isEmpty() && requestedTextureIds.add(textureId)) {
+			queue.add(textureId);
+		}
+		return emojiId;
+	}
+
+	private String createEmoji(String textureId, String botUsername) throws IOException, InterruptedException {
+		byte[] head = HeadImage.fromSkin(retry(() -> skins.download(textureId)));
+		while (true) {
+			String setName = "chatferry_heads_" + setNumber + "_by_" + botUsername;
+			Optional<StickerSet> existingSet = retry(() -> client.findStickerSet(setName));
+			List<Sticker> knownStickers = existingSet.map(StickerSet::stickers).orElse(List.of());
+			if (knownStickers.size() >= SET_CAPACITY) {
+				setNumber++;
+				continue;
+			}
+			retry(() -> {
+				if (existingSet.isPresent()) {
+					client.addEmoji(ownerId, setName, head);
+				} else {
+					client.createEmojiSet(ownerId, setName, "ChatFerry heads " + setNumber, head);
+				}
+				return setName;
+			});
+			return findNewEmojiId(retry(() -> client.findStickerSet(setName)), knownStickers);
+		}
+	}
+
+	private static String findNewEmojiId(Optional<StickerSet> updatedSet, List<Sticker> knownStickers) throws IOException {
+		Set<Sticker> known = new HashSet<>(knownStickers);
+		return updatedSet.map(StickerSet::stickers).orElse(List.of()).stream()
+			.filter(sticker -> !known.contains(sticker))
+			.map(Sticker::customEmojiId)
+			.reduce((earlier, later) -> later)
+			.orElseThrow(() -> new IOException("Telegram did not return the new emoji"));
+	}
+
+	private static <T> T retry(Request<T> request) throws IOException, InterruptedException {
+		Backoff backoff = new Backoff();
+		for (int attempt = 1; ; attempt++) {
+			try {
+				return request.send();
+			} catch (IOException exception) {
+				if (attempt == MAX_ATTEMPTS || isRejected(exception)) {
+					throw exception;
+				}
+				Thread.sleep(exception instanceof TelegramApiException apiException
+					? apiException.retryAfter().orElseGet(backoff::next)
+					: backoff.next());
+			}
+		}
+	}
+
+	private static boolean isRejected(IOException exception) {
+		return exception instanceof TelegramApiException apiException && apiException.isRejectedRequest();
+	}
+
+	@FunctionalInterface
+	private interface Request<T> {
+		T send() throws IOException, InterruptedException;
+	}
+}

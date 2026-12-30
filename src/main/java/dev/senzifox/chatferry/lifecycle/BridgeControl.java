@@ -6,9 +6,9 @@ import dev.senzifox.chatferry.config.ChatFerryConfig;
 import dev.senzifox.chatferry.config.ConfigFile;
 import dev.senzifox.chatferry.config.InvalidConfigException;
 import dev.senzifox.chatferry.config.TokenEnvironment;
+import dev.senzifox.chatferry.head.HeadEmojiStore;
 import dev.senzifox.chatferry.telegram.api.TelegramClient;
 import dev.senzifox.chatferry.translation.Phrase;
-import dev.senzifox.chatferry.translation.Phrasebook;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
@@ -23,6 +23,7 @@ public final class BridgeControl {
 
 	private final ConfigFile configFile;
 	private final TokenEnvironment tokens;
+	private final HeadEmojiStore headStore;
 	private MinecraftServer server;
 	private volatile ChatFerryConfig config;
 	private volatile Bridge bridge;
@@ -31,9 +32,10 @@ public final class BridgeControl {
 	private boolean isCheckingAccount;
 	private boolean isStopping;
 
-	public BridgeControl(ConfigFile configFile, TokenEnvironment tokens) {
+	public BridgeControl(ConfigFile configFile, TokenEnvironment tokens, HeadEmojiStore headStore) {
 		this.configFile = configFile;
 		this.tokens = tokens;
+		this.headStore = headStore;
 	}
 
 	public void start(MinecraftServer startedServer) {
@@ -48,7 +50,7 @@ public final class BridgeControl {
 		if (bridge == null) {
 			ChatFerry.LOGGER.info("Bridge is turned off in the config");
 		}
-		relay(ChatFerryConfig.Events::serverState, phrasebook -> phrasebook.html("chatferry.telegram.started"));
+		relay(ChatFerryConfig.Events::serverState, format -> format.html("chatferry.telegram.started"));
 	}
 
 	public void announceStopping() {
@@ -56,7 +58,7 @@ public final class BridgeControl {
 		if (bridge != null) {
 			bridge.stopReceiving();
 		}
-		relay(ChatFerryConfig.Events::serverState, phrasebook -> phrasebook.html("chatferry.telegram.stopping"));
+		relay(ChatFerryConfig.Events::serverState, format -> format.html("chatferry.telegram.stopping"));
 	}
 
 	public void close() {
@@ -72,10 +74,10 @@ public final class BridgeControl {
 		}
 	}
 
-	public void relay(Predicate<ChatFerryConfig.Events> isRelayed, Function<Phrasebook, String> htmlLine) {
+	public void relay(Predicate<ChatFerryConfig.Events> isRelayed, Function<LineFormat, String> htmlLine) {
 		Bridge currentBridge = bridge;
 		if (currentBridge != null && isRelayed.test(config.events())) {
-			currentBridge.sendToTelegram(htmlLine.apply(currentBridge.phrasebook()));
+			currentBridge.sendToTelegram(htmlLine.apply(currentBridge.lineFormat()));
 		}
 	}
 
@@ -90,7 +92,7 @@ public final class BridgeControl {
 		if (bridge == null) {
 			return List.of(new Phrase("chatferry.state.turned_off"));
 		}
-		return Stream.concat(Stream.of(bridge.connection()), bridge.sendingFailure().stream()).toList();
+		return Stream.of(Optional.of(bridge.connection()), bridge.sendingFailure(), bridge.headsFailure()).flatMap(Optional::stream).toList();
 	}
 
 	public void reload(ChangeReply reply) {
@@ -194,7 +196,7 @@ public final class BridgeControl {
 			return previousBridge;
 		}
 		long previousAccountId = previousBridge == null ? 0 : previousBridge.accountId();
-		return new Bridge(server, settings, createClient(nextConfig), previousAccountId);
+		return new Bridge(server, settings, createClient(nextConfig), headStore, previousAccountId);
 	}
 
 	private void handOver(Bridge previousBridge, Bridge nextBridge) {

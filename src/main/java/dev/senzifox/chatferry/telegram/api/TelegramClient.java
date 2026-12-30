@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -26,9 +27,13 @@ public final class TelegramClient {
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
 	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 	private static final Duration LONG_POLL_MARGIN = Duration.ofSeconds(10);
+	private static final Duration UPLOAD_TIMEOUT = Duration.ofSeconds(30);
+	private static final String STICKER_ATTACHMENT = "head";
 	private static final Type USER_TYPE = User.class;
 	private static final Type CHAT_LIST_TYPE = JsonElement.class;
 	private static final Type MESSAGE_TYPE = Message.class;
+	private static final Type STICKER_SET_TYPE = StickerSet.class;
+	private static final Type CONFIRMATION_TYPE = Boolean.class;
 	private static final Type UPDATE_LIST_TYPE = TypeToken.getParameterized(List.class, Update.class).getType();
 
 	private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
@@ -71,11 +76,62 @@ public final class TelegramClient {
 		return call("getUpdates", body, UPDATE_LIST_TYPE, Duration.ofSeconds(timeoutSeconds).plus(LONG_POLL_MARGIN));
 	}
 
+	public Optional<StickerSet> findStickerSet(String name) throws IOException, InterruptedException {
+		JsonObject body = new JsonObject();
+		body.addProperty("name", name);
+		try {
+			return Optional.of(call("getStickerSet", body, STICKER_SET_TYPE, REQUEST_TIMEOUT));
+		} catch (TelegramApiException exception) {
+			if (exception.isStickerSetMissing()) {
+				return Optional.empty();
+			}
+			throw exception;
+		}
+	}
+
+	public void createEmojiSet(long ownerId, String name, String title, byte[] png) throws IOException, InterruptedException {
+		JsonArray stickers = new JsonArray();
+		stickers.add(attachedSticker());
+		upload("createNewStickerSet", new MultipartBody()
+			.addText("user_id", String.valueOf(ownerId))
+			.addText("name", name)
+			.addText("title", title)
+			.addText("sticker_type", "custom_emoji")
+			.addText("stickers", stickers.toString())
+			.addPng(STICKER_ATTACHMENT, png));
+	}
+
+	public void addEmoji(long ownerId, String setName, byte[] png) throws IOException, InterruptedException {
+		upload("addStickerToSet", new MultipartBody()
+			.addText("user_id", String.valueOf(ownerId))
+			.addText("name", setName)
+			.addText("sticker", attachedSticker().toString())
+			.addPng(STICKER_ATTACHMENT, png));
+	}
+
+	private static JsonObject attachedSticker() {
+		JsonArray emojiList = new JsonArray();
+		emojiList.add("👤");
+		JsonObject sticker = new JsonObject();
+		sticker.addProperty("sticker", "attach://" + STICKER_ATTACHMENT);
+		sticker.addProperty("format", "static");
+		sticker.add("emoji_list", emojiList);
+		return sticker;
+	}
+
+	private void upload(String method, MultipartBody body) throws IOException, InterruptedException {
+		call(method, body.contentType(), HttpRequest.BodyPublishers.ofByteArray(body.toBytes()), CONFIRMATION_TYPE, UPLOAD_TIMEOUT);
+	}
+
 	private <T> T call(String method, JsonObject body, Type resultType, Duration timeout) throws IOException, InterruptedException {
+		return call(method, "application/json", HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8), resultType, timeout);
+	}
+
+	private <T> T call(String method, String contentType, HttpRequest.BodyPublisher body, Type resultType, Duration timeout) throws IOException, InterruptedException {
 		HttpRequest request = HttpRequest.newBuilder(URI.create(methodUrlPrefix + method))
 			.timeout(timeout)
-			.header("Content-Type", "application/json")
-			.POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+			.header("Content-Type", contentType)
+			.POST(body)
 			.build();
 		HttpResponse<String> response = send(request);
 

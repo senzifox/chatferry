@@ -33,6 +33,14 @@ public final class TelegramApiException extends IOException {
 		return errorCode == BAD_REQUEST && description != null && description.contains("chat not found");
 	}
 
+	public boolean isStickerSetMissing() {
+		return errorCode == BAD_REQUEST && description != null && description.contains("STICKERSET_INVALID");
+	}
+
+	public boolean isCustomEmojiMissing() {
+		return errorCode == BAD_REQUEST && description != null && description.contains("DOCUMENT_INVALID");
+	}
+
 	public boolean isConflict() {
 		return errorCode == CONFLICT;
 	}
