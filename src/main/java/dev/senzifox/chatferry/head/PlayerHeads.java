@@ -25,7 +25,8 @@ public final class PlayerHeads {
 	private final HeadEmojiStore store;
 	private final SkinDownloader skins;
 	private final BlockingQueue<String> queue = new LinkedBlockingQueue<>();
-	private final Set<String> requestedTextureIds = ConcurrentHashMap.newKeySet();
+	private final Set<String> pendingTextureIds = ConcurrentHashMap.newKeySet();
+	private final Set<String> refusedTextureIds = ConcurrentHashMap.newKeySet();
 	private volatile String failure;
 	private int setNumber = 1;
 
@@ -46,7 +47,6 @@ public final class PlayerHeads {
 
 	public void recreate(Set<String> emojiIds) {
 		store.forget(emojiIds);
-		requestedTextureIds.clear();
 	}
 
 	public Optional<String> failure() {
@@ -57,21 +57,25 @@ public final class PlayerHeads {
 		while (true) {
 			String textureId = queue.take();
 			try {
-				store.save(textureId, createEmoji(textureId, botUsername));
-				failure = null;
+				if (store.find(textureId).isEmpty()) {
+					store.save(textureId, createEmoji(textureId, botUsername));
+					failure = null;
+				}
 			} catch (IOException exception) {
 				failure = exception.getMessage();
 				ChatFerry.LOGGER.warn("Cannot create a player head: {}", exception.getMessage());
-				if (!isRefusal(exception)) {
-					requestedTextureIds.remove(textureId);
+				if (isRefusal(exception)) {
+					refusedTextureIds.add(textureId);
 				}
+			} finally {
+				pendingTextureIds.remove(textureId);
 			}
 		}
 	}
 
 	Optional<String> findEmojiId(String textureId) {
 		Optional<String> emojiId = store.find(textureId);
-		if (emojiId.isEmpty() && requestedTextureIds.add(textureId)) {
+		if (emojiId.isEmpty() && !refusedTextureIds.contains(textureId) && pendingTextureIds.add(textureId)) {
 			queue.add(textureId);
 		}
 		return emojiId;

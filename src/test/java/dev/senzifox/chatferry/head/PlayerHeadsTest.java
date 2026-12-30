@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +55,26 @@ class PlayerHeadsTest {
 		}
 		waitForHead("steve");
 		assertEquals(List.of(FakeTelegram.MISSING_SKIN, FakeTelegram.BROKEN_SKIN, "alex", "steve"), telegram.requestedSkins);
+	}
+
+	@Test
+	void queuedHeadIsUploadedOnceWhenOtherHeadsAreForgotten() throws InterruptedException {
+		heads.findEmojiId("alex");
+		heads.recreate(Set.of("deleted"));
+		heads.findEmojiId("alex");
+		heads.findEmojiId("steve");
+		start();
+		waitForHead("steve");
+		assertEquals(List.of("emoji1", "emoji2"), telegram.emojiIds);
+	}
+
+	@Test
+	void forgottenHeadIsUploadedAgain() throws InterruptedException {
+		start();
+		waitForHead("alex");
+		heads.recreate(Set.of("emoji1"));
+		waitForHead("alex");
+		assertEquals(Optional.of("emoji2"), heads.findEmojiId("alex"));
 	}
 
 	private void start() {
