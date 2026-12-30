@@ -84,6 +84,10 @@ final class Bridge {
 		return heads.flatMap(PlayerHeads::failure).map(reason -> new Phrase("chatferry.state.heads_failed", reason));
 	}
 
+	void allowRefusedHeadsAgain() {
+		heads.ifPresent(PlayerHeads::allowRefusedAgain);
+	}
+
 	void start() {
 		outbox.start();
 		receiverThread = Thread.ofVirtual().name("chatferry-receiver").start(this::receive);

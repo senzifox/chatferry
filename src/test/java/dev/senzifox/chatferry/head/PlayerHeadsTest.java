@@ -89,6 +89,21 @@ class PlayerHeadsTest {
 		assertEquals(Optional.of("emoji2"), heads.findEmojiId("extends-set"));
 	}
 
+	@Test
+	void refusedHeadWaitsForPermissionToTryAgain() throws InterruptedException {
+		telegram.refusesUploads = true;
+		start();
+		heads.findEmojiId("alex");
+		waitUntil(() -> heads.failure().isPresent());
+		telegram.refusesUploads = false;
+		waitForHead("steve");
+		assertEquals(Optional.empty(), heads.findEmojiId("alex"));
+		assertEquals(List.of("alex", "steve"), telegram.requestedSkins);
+
+		heads.allowRefusedAgain();
+		waitForHead("alex");
+	}
+
 	private void start() {
 		headsThread = Thread.ofVirtual().start(() -> {
 			try {

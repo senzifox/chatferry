@@ -49,6 +49,11 @@ public final class PlayerHeads {
 		store.forget(emojiIds);
 	}
 
+	public void allowRefusedAgain() {
+		refusedTextureIds.clear();
+		failure = null;
+	}
+
 	public Optional<String> failure() {
 		return Optional.ofNullable(failure);
 	}

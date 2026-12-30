@@ -184,6 +184,8 @@ public final class BridgeControl {
 		bridge = nextBridge;
 		if (nextBridge != previousBridge) {
 			handOver(previousBridge, nextBridge);
+		} else if (nextBridge != null) {
+			nextBridge.allowRefusedHeadsAgain();
 		}
 	}
 
