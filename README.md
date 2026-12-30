@@ -11,6 +11,7 @@ English | [Русский](README.ru.md)
 - **Joins and leaves** - Telegram sees who joined and who left
 - **Server state** - a message when the server starts and when it stops
 - **Who's online** - `/list` or `/online` in the group shows the players
+- **Player heads** - a head from the player's skin before the name, off by default
 - **Topics** - works with a whole group or with a single forum topic
 - **Batching** - lines sent within 1.5 seconds go out as one message, so a busy chat fits into Telegram limits
 - **Outages** - while Telegram is unreachable up to 500 lines wait in a queue, the server never freezes because of it
@@ -78,6 +79,8 @@ For the console and operators with permission level 4, the default level for `/o
 | `topicId` | `0` | forum topic id, `0` means the whole group |
 | `language` | `en_us` | language of the messages in Telegram, `en_us` or `ru_ru` |
 | `rateLimitPerMinute` | `20` | messages per minute to Telegram, a group accepts no more than 20 from a bot |
+| `playerHeads.enabled` | `false` | player heads before names, see "Player heads" below |
+| `playerHeads.ownerId` | `0` | id of the Telegram user who will own the emoji set with heads |
 | `events.chat` | `true` | server chat |
 | `events.joinLeave` | `true` | joins and leaves |
 | `events.serverState` | `true` | server start and stop |
@@ -85,6 +88,25 @@ For the console and operators with permission level 4, the default level for `/o
 A dot means nesting: `events.chat` is the `chat` key inside `events`
 
 Tokens are never stored in the config. A new or changed environment variable is seen only after a server restart
+
+</details>
+<details>
+<summary>Player heads</summary>
+
+The bot draws a head from the player's skin and adds it to its own custom emoji set. This works only if the owner of the bot has Telegram Premium, everybody in the group sees the heads
+
+1. Open the bot in Telegram and press Start
+2. Open `https://api.telegram.org/bot<token>/getUpdates` in a browser while the bridge is off
+3. Copy `from.id` from the response
+4. Run `/chatferry set playerHeads.ownerId <id>`
+5. Run `/chatferry set playerHeads.enabled true`
+
+- The first line of a new player goes without a head: it takes a few seconds to create
+- After a skin change the mod creates a new head
+- Players without a skin get Steve's head
+- Anyone who has the link can open the emoji set, so warn your players
+- Heads don't work with `accountType: user`
+- Emoji ids are stored in `config/chatferry-heads.json`. If you delete the set in Telegram, the mod creates the heads again
 
 </details>
 <details>
@@ -123,7 +145,7 @@ To switch between the bot and the regular account on the fly
 - The bot has to be separate: two programs can't receive messages with the same token
 - Messages written in Telegram while the server is off don't reach Minecraft
 - Messages from other bots are ignored
-- When you change the account, the group, the topic, the language or the rate limit, the bridge reconnects: queued lines get 3 seconds to go out the old way, the rest are lost and the log says how many
+- When you change the account, the group, the topic, the language, the rate limit or player heads, the bridge reconnects: queued lines get 3 seconds to go out the old way, the rest are lost and the log says how many
 - When the queue is full the oldest lines are dropped, the log says how many
 - If the bridge is silent, run `/chatferry` or look for `ChatFerry` in the server log, they name the reason
 
