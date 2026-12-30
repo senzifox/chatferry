@@ -32,6 +32,17 @@ class HeadEmojiStoreTest {
 	}
 
 	@Test
+	void failedSaveKeepsPreviousFile() throws Exception {
+		Path path = directory.resolve("heads.json");
+		HeadEmojiStore store = new HeadEmojiStore(path);
+		store.save("texture", "42");
+		Files.createDirectory(directory.resolve("heads.json.tmp"));
+		store.save("other", "43");
+		assertEquals(Optional.of("42"), new HeadEmojiStore(path).find("texture"));
+		assertEquals(Optional.empty(), new HeadEmojiStore(path).find("other"));
+	}
+
+	@Test
 	void startsEmptyWhenFileIsBroken() throws Exception {
 		Path path = directory.resolve("heads.json");
 		Files.writeString(path, "{broken");

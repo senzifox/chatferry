@@ -4,11 +4,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import dev.senzifox.chatferry.ChatFerry;
+import dev.senzifox.chatferry.storage.FileReplacement;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 public final class ConfigFile {
 	private final Path path;
@@ -30,11 +30,8 @@ public final class ConfigFile {
 	}
 
 	public void write(ChatFerryConfig config) throws InvalidConfigException {
-		Path draft = path.resolveSibling(path.getFileName() + ".tmp");
 		try {
-			Files.createDirectories(path.getParent());
-			Files.writeString(draft, ConfigFields.GSON.toJson(config) + "\n", StandardCharsets.UTF_8);
-			Files.move(draft, path, StandardCopyOption.REPLACE_EXISTING);
+			FileReplacement.write(path, ConfigFields.GSON.toJson(config) + "\n");
 		} catch (IOException exception) {
 			throw new InvalidConfigException("chatferry.config.unwritable", path.toString(), exception.toString());
 		}

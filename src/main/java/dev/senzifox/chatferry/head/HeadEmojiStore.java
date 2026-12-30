@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import dev.senzifox.chatferry.ChatFerry;
+import dev.senzifox.chatferry.storage.FileReplacement;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -54,7 +55,7 @@ public final class HeadEmojiStore {
 
 	private void write() {
 		try {
-			Files.writeString(path, GSON.toJson(new TreeMap<>(emojiIdByTextureId)) + "\n", StandardCharsets.UTF_8);
+			FileReplacement.write(path, GSON.toJson(new TreeMap<>(emojiIdByTextureId)) + "\n");
 		} catch (IOException exception) {
 			ChatFerry.LOGGER.warn("Cannot save {}: {}", path, exception.toString());
 		}
