@@ -23,10 +23,7 @@ final class HeadImage {
 	}
 
 	static byte[] fromSkin(byte[] skinPng) throws IOException {
-		BufferedImage skin = ImageIO.read(new ByteArrayInputStream(skinPng));
-		if (skin == null || skin.getWidth() != SKIN_WIDTH || skin.getHeight() < LEGACY_SKIN_HEIGHT) {
-			throw new IOException("skin has an unknown format");
-		}
+		BufferedImage skin = decode(skinPng);
 		boolean hasHat = skin.getHeight() > LEGACY_SKIN_HEIGHT || !isHatSolid(skin);
 		BufferedImage head = new BufferedImage(EMOJI_SIZE, EMOJI_SIZE, BufferedImage.TYPE_INT_ARGB);
 		for (int y = 0; y < FACE_SIZE * SCALE; y++) {
@@ -39,6 +36,18 @@ final class HeadImage {
 		ByteArrayOutputStream png = new ByteArrayOutputStream();
 		ImageIO.write(head, "png", png);
 		return png.toByteArray();
+	}
+
+	private static BufferedImage decode(byte[] skinPng) throws UnusableSkinException {
+		try {
+			BufferedImage skin = ImageIO.read(new ByteArrayInputStream(skinPng));
+			if (skin != null && skin.getWidth() == SKIN_WIDTH && skin.getHeight() >= LEGACY_SKIN_HEIGHT) {
+				return skin;
+			}
+		} catch (IOException exception) {
+			throw new UnusableSkinException("skin cannot be decoded: " + exception.getMessage());
+		}
+		throw new UnusableSkinException("skin has an unknown format");
 	}
 
 	private static boolean isHatSolid(BufferedImage skin) {

@@ -23,16 +23,21 @@ public final class PlayerHeads {
 	private final TelegramClient client;
 	private final long ownerId;
 	private final HeadEmojiStore store;
-	private final SkinDownloader skins = new SkinDownloader();
+	private final SkinDownloader skins;
 	private final BlockingQueue<String> queue = new LinkedBlockingQueue<>();
 	private final Set<String> requestedTextureIds = ConcurrentHashMap.newKeySet();
 	private volatile String failure;
 	private int setNumber = 1;
 
 	public PlayerHeads(TelegramClient client, long ownerId, HeadEmojiStore store) {
+		this(client, ownerId, store, new SkinDownloader(SkinDownloader.MOJANG_URL_PREFIX));
+	}
+
+	PlayerHeads(TelegramClient client, long ownerId, HeadEmojiStore store, SkinDownloader skins) {
 		this.client = client;
 		this.ownerId = ownerId;
 		this.store = store;
+		this.skins = skins;
 	}
 
 	public Optional<String> findEmojiId(ServerPlayer player) {
@@ -57,7 +62,7 @@ public final class PlayerHeads {
 			} catch (IOException exception) {
 				failure = exception.getMessage();
 				ChatFerry.LOGGER.warn("Cannot create a player head: {}", exception.getMessage());
-				if (!isRejected(exception)) {
+				if (!isRefusal(exception)) {
 					requestedTextureIds.remove(textureId);
 				}
 			}
@@ -119,7 +124,7 @@ public final class PlayerHeads {
 			try {
 				return request.send();
 			} catch (IOException exception) {
-				if (attempt == MAX_ATTEMPTS || isRejected(exception)) {
+				if (attempt == MAX_ATTEMPTS || isRefusal(exception)) {
 					throw exception;
 				}
 				Thread.sleep(exception instanceof TelegramApiException apiException
@@ -129,8 +134,9 @@ public final class PlayerHeads {
 		}
 	}
 
-	private static boolean isRejected(IOException exception) {
-		return exception instanceof TelegramApiException apiException && apiException.isRejectedRequest();
+	private static boolean isRefusal(IOException exception) {
+		return exception instanceof UnusableSkinException
+			|| exception instanceof TelegramApiException apiException && apiException.isRejectedRequest();
 	}
 
 	@FunctionalInterface
