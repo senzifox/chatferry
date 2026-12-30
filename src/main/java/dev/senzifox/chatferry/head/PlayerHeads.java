@@ -82,16 +82,26 @@ public final class PlayerHeads {
 				setNumber++;
 				continue;
 			}
-			retry(() -> {
-				if (existingSet.isPresent()) {
-					client.addEmoji(ownerId, setName, head);
-				} else {
-					client.createEmojiSet(ownerId, setName, "ChatFerry heads " + setNumber, head);
+			try {
+				retry(() -> upload(setName, existingSet.isPresent(), head));
+			} catch (TelegramApiException exception) {
+				if (existingSet.isEmpty() || !exception.isStickerSetMissing()) {
+					throw exception;
 				}
-				return setName;
-			});
+				setNumber++;
+				continue;
+			}
 			return findNewEmojiId(retry(() -> client.findStickerSet(setName)), knownStickers);
 		}
+	}
+
+	private String upload(String setName, boolean isExistingSet, byte[] head) throws IOException, InterruptedException {
+		if (isExistingSet) {
+			client.addEmoji(ownerId, setName, head);
+		} else {
+			client.createEmojiSet(ownerId, setName, "ChatFerry heads " + setNumber, head);
+		}
+		return setName;
 	}
 
 	private static String findNewEmojiId(Optional<StickerSet> updatedSet, List<Sticker> knownStickers) throws IOException {
