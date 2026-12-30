@@ -58,6 +58,7 @@ For the console and operators with permission level 4, the default level for `/o
 
 - Fields are the keys from "Config" below, for example `/chatferry set events.chat false`
 - `/chatferry set enabled false` turns the bridge off, `true` turns it on
+- `bot.apiUrl`, `user.apiUrl` and both `tokenEnvironmentVariable` fields decide where the token goes, so only the server console can change them. Operators and RCON get a refusal
 - A wrong value is not applied: the command names the reason and the bridge keeps working as before
 - Before a switch to another account the mod checks that the account answers
 
@@ -107,6 +108,7 @@ The bot draws a head from the player's skin and adds it to its own custom emoji 
 - Anyone who has the link can open the emoji set, so warn your players
 - Heads don't work with `accountType: user`
 - Emoji ids are stored in `config/chatferry-heads.json`. If you delete the set in Telegram, the mod creates the heads again
+- If Telegram refuses a head, `/chatferry` shows the reason. Fix it and run `/chatferry reload`, the mod will try again
 
 </details>
 <details>
@@ -116,7 +118,7 @@ Any server compatible with the Bot API works, like [telegram-bot-api](https://gi
 
 1. Get `chatId` as described in "Setup"
 2. Open `https://api.telegram.org/bot<token>/logOut` once, otherwise the bot may miss messages
-3. Run `/chatferry set bot.apiUrl <address>`
+3. Run `/chatferry set bot.apiUrl <address>` in the server console
 
 After `logOut` the bot can return to `api.telegram.org` only in 10 minutes
 
@@ -135,7 +137,7 @@ After `logOut` the bot can return to `api.telegram.org` only in 10 minutes
 To switch between the bot and the regular account on the fly
 1. Put the regular account token into the `CHATFERRY_USER_TOKEN` environment variable
 2. Restart the server
-3. Run `/chatferry set user.apiUrl <address>`
+3. Run `/chatferry set user.apiUrl <address>` in the server console
 4. Run `/chatferry set accountType user`, and `bot` to go back
 
 </details>
