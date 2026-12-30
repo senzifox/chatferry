@@ -92,7 +92,7 @@ public final class PlayerHeads {
 				continue;
 			}
 			try {
-				retry(() -> upload(setName, existingSet.isPresent(), head));
+				retry(() -> uploadUnlessPresent(setName, knownStickers, head));
 			} catch (TelegramApiException exception) {
 				if (existingSet.isEmpty() || !exception.isStickerSetMissing()) {
 					throw exception;
@@ -100,12 +100,17 @@ public final class PlayerHeads {
 				setNumber++;
 				continue;
 			}
-			return findNewEmojiId(retry(() -> client.findStickerSet(setName)), knownStickers);
+			return findNewEmojiId(retry(() -> client.findStickerSet(setName)), knownStickers)
+				.orElseThrow(() -> new IOException("Telegram did not return the new emoji"));
 		}
 	}
 
-	private String upload(String setName, boolean isExistingSet, byte[] head) throws IOException, InterruptedException {
-		if (isExistingSet) {
+	private String uploadUnlessPresent(String setName, List<Sticker> knownStickers, byte[] head) throws IOException, InterruptedException {
+		Optional<StickerSet> currentSet = client.findStickerSet(setName);
+		if (findNewEmojiId(currentSet, knownStickers).isPresent()) {
+			return setName;
+		}
+		if (currentSet.isPresent()) {
 			client.addEmoji(ownerId, setName, head);
 		} else {
 			client.createEmojiSet(ownerId, setName, "ChatFerry heads " + setNumber, head);
@@ -113,13 +118,12 @@ public final class PlayerHeads {
 		return setName;
 	}
 
-	private static String findNewEmojiId(Optional<StickerSet> updatedSet, List<Sticker> knownStickers) throws IOException {
+	private static Optional<String> findNewEmojiId(Optional<StickerSet> updatedSet, List<Sticker> knownStickers) {
 		Set<Sticker> known = new HashSet<>(knownStickers);
 		return updatedSet.map(StickerSet::stickers).orElse(List.of()).stream()
 			.filter(sticker -> !known.contains(sticker))
 			.map(Sticker::customEmojiId)
-			.reduce((earlier, later) -> later)
-			.orElseThrow(() -> new IOException("Telegram did not return the new emoji"));
+			.reduce((earlier, later) -> later);
 	}
 
 	private static <T> T retry(Request<T> request) throws IOException, InterruptedException {

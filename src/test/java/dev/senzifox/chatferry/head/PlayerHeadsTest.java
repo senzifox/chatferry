@@ -77,6 +77,18 @@ class PlayerHeadsTest {
 		assertEquals(Optional.of("emoji2"), heads.findEmojiId("alex"));
 	}
 
+	@Test
+	void lostAnswerNeitherRepeatsUploadNorLosesHead() throws InterruptedException {
+		start();
+		for (String textureId : List.of("creates-set", "extends-set")) {
+			telegram.losesNextUploadAnswer = true;
+			waitForHead(textureId);
+		}
+		assertEquals(List.of("emoji1", "emoji2"), telegram.emojiIds);
+		assertEquals(Optional.of("emoji1"), heads.findEmojiId("creates-set"));
+		assertEquals(Optional.of("emoji2"), heads.findEmojiId("extends-set"));
+	}
+
 	private void start() {
 		headsThread = Thread.ofVirtual().start(() -> {
 			try {
